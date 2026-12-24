@@ -1,0 +1,49 @@
+package service
+
+import (
+	"bus-backend/logging"
+	"encoding/json"
+	"net/http"
+	"net/url"
+	"os"
+	"time"
+)
+
+type BusResponse struct {
+	Services []struct {
+		ServiceNo string
+		NextBus   struct{ EstimatedArrival string }
+	}
+}
+
+var client = &http.Client{Timeout: time.Second * 10}
+
+// For Go, we use a slice
+func BusArrival(busCode string) (BusResponse, error) {
+	var response BusResponse
+	params := url.Values{}
+	params.Set("BusStopCode", busCode)
+	baseUrl := os.Getenv("BASE_URL") + "?" + params.Encode()
+	req, err := http.NewRequest("GET", baseUrl, nil) //Only a request structure, NOT a call.
+	if err != nil {
+		logging.Error(err.Error())
+		return response, err
+	}
+
+	req.Header.Set("AccountKey", os.Getenv("ACCOUNT_KEY"))
+
+	rawResponse, err := client.Do(req)
+
+	if err != nil {
+		logging.Error(err.Error())
+		return response, err
+	}
+	defer rawResponse.Body.Close()                            //releases the network connection
+	err = json.NewDecoder(rawResponse.Body).Decode(&response) //Write into response
+
+	if rawResponse.StatusCode != http.StatusOK {
+		logging.Error(rawResponse.Status)
+		return response, err
+	}
+	return response, nil
+}
