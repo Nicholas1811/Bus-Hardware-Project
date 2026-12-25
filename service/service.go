@@ -3,6 +3,7 @@ package service
 import (
 	"bus-backend/logging"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/url"
 	"os"
@@ -38,11 +39,16 @@ func BusArrival(busCode string) (BusResponse, error) {
 		logging.Error(err.Error())
 		return response, err
 	}
-	defer rawResponse.Body.Close()                            //releases the network connection
-	err = json.NewDecoder(rawResponse.Body).Decode(&response) //Write into response
+	defer rawResponse.Body.Close() //releases the network connection
 
 	if rawResponse.StatusCode != http.StatusOK {
 		logging.Error(rawResponse.Status)
+		return response, fmt.Errorf("bus API returned %s", rawResponse.Status)
+	}
+
+	err = json.NewDecoder(rawResponse.Body).Decode(&response) //Write into response
+	if err != nil {
+		logging.Error(err.Error())
 		return response, err
 	}
 	return response, nil

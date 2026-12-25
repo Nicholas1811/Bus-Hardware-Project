@@ -2,6 +2,7 @@ package main
 
 import (
 	"bus-backend/logging"
+	"bus-backend/service"
 	"fmt"
 	"log"
 
@@ -17,5 +18,10 @@ func main() {
 	}
 	fmt.Println("Starting up server")
 	http.HandleFunc("GET /api/arrivals", arrivals)
+	http.HandleFunc("GET /api/query", searchStops)
+	loadStopErr := service.LoadStops()
+	if loadStopErr != nil {
+		return
+	}
 	log.Fatal(http.ListenAndServe(":8080", nil))
 }
