@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -19,6 +20,9 @@ type Stop struct {
 	RoadName    string
 	Description string
 }
+
+// Most stops a search returns. The frontend shows a hint when it gets this many.
+const maxResults = 20
 
 var stops = map[string]Stop{}
 var CurrentStop string
@@ -87,10 +91,13 @@ func SearchStops(query string) []Stop {
 	for _, value := range stops {
 		if strings.Contains(strings.ToLower(value.Description), query) || strings.Contains(strings.ToLower(value.RoadName), query) || strings.Contains(strings.ToLower(value.BusStopCode), query) {
 			found = append(found, value)
-			logging.Info("Search Stops", "BusStopCode", value.BusStopCode, value.RoadName)
 		}
 	}
-	return found
+	//Maps have no fixed order, so sort to give the same results every time
+	slices.SortFunc(found, func(a, b Stop) int {
+		return strings.Compare(a.BusStopCode, b.BusStopCode)
+	})
+	return found[:min(len(found), maxResults)]
 }
 
 // Selection for someone to use

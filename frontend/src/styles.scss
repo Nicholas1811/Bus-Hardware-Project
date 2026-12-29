@@ -1,0 +1,25 @@
+@use '@angular/material' as mat;
+@use '@fontsource-variable/overpass';
+
+html {
+  color-scheme: light dark;
+  @include mat.theme(
+    (
+      color: mat.$green-palette,
+      typography: 'Overpass Variable',
+      density: 0,
+    )
+  );
+
+  // Road-sign green, in place of Material's brighter default.
+  --mat-sys-primary: light-dark(#0b6b3a, #7fd8a0);
+  --sign: light-dark(#0b6b3a, #0d5530);
+  --page: light-dark(#f4f7f4, #101512);
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-large);
+}

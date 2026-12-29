@@ -1,12 +1,16 @@
 # Deployment setup
 
-Every push to `main` runs the tests, pushes an image to GHCR and deploys it to the
-home server over Tailscale. If the new version is unhealthy, the previous one is restored.
+Every push to `main` runs the tests, pushes the backend and frontend images to GHCR and
+deploys them to the home server over Tailscale. If the new version is unhealthy, the
+previous one is restored.
 
 Do steps 1–4 once, **before** the first push to `main`.
 Replace `SERVER_IP` with the server's Tailscale IP and `YOU` with your user on the server.
 
 ## 1. Prepare the server
+
+First add `APP_PASSWORD=` to `.env`, followed by the output of `openssl rand -hex 24`. This is
+the password for the web page, and the frontend does not start without it.
 
 On the Mac, from the project folder, create a key only for deploys and copy the files over:
 
@@ -87,10 +91,49 @@ ssh-keyscan -t ed25519 SERVER_IP | gh secret set DEPLOY_KNOWN_HOSTS
 ## 4. First deploy
 
 1. Push to `main`. The deploy job fails the first time because new GHCR images are private.
-2. On GitHub, open your profile → Packages → `bus-backend` → Package settings, and change
-   its visibility to public.
+2. On GitHub, open your profile → Packages. For both `bus-backend` and `bus-frontend`, open
+   Package settings and change the visibility to public.
 3. Re-run the failed job.
 4. Check `http://SERVER_IP:8080/health`.
+
+## 5. Put the frontend on the web
+
+The page runs on port 8081, which only the server itself can reach. Tailscale Funnel gives
+it a public HTTPS address without opening the router. Every API call on it needs a password.
+
+If the server was set up before the frontend existed, do steps 1–3 first, and steps 1 and 2
+**before** pushing. On a new server, go straight to step 4.
+
+1. On the Mac, from the project folder:
+
+   ```bash
+   scp deploy/compose.yml deploy/deploy.sh YOU@SERVER_IP:/tmp/
+   ```
+
+2. On the server, install the files and create the password. The last command prints it, so
+   save it in your password manager:
+
+   ```bash
+   sudo install -o deploy -g deploy -m 755 /tmp/deploy.sh /opt/bus-backend/deploy.sh
+   sudo install -o deploy -g deploy -m 644 /tmp/compose.yml /opt/bus-backend/compose.yml
+   sudo sed -i -e '$a\' /opt/bus-backend/.env
+   echo "APP_PASSWORD=$(openssl rand -hex 24)" | sudo tee -a /opt/bus-backend/.env
+   ```
+
+3. Push to `main`. The first deploy fails until `bus-frontend` is public, as in section 4.
+   The running backend is not affected. Make the image public and re-run the job.
+4. On the server, turn on Funnel. If it prints a link, open it to allow Funnel and HTTPS:
+
+   ```bash
+   sudo tailscale funnel --bg 8081
+   ```
+
+It prints the public address, and keeps working after a reboot. To take the page off the
+web, run `sudo tailscale funnel reset`; this clears every Funnel on the server.
+
+The server's name becomes part of the public address and appears in public certificate logs,
+so rename it in Tailscale first if it is personal. Never point Funnel at port 8080, which has
+no password.
 
 ## Day to day
 
@@ -100,6 +143,7 @@ Run these on the server in `/opt/bus-backend`.
 |---|---|
 | Change a variable | `sudo nano .env`, then `sudo docker compose up -d` (`restart` keeps the old values) |
 | See logs | `sudo docker compose logs --tail 100` |
-| Go back to an older version | `sudo -u deploy ./deploy.sh deploy FULL_COMMIT_SHA` |
+| Go back to an older version | `sudo -u deploy ./deploy.sh deploy FULL_COMMIT_SHA` (only versions that include the frontend) |
+| Change the web password | Edit `APP_PASSWORD` in `.env`, then `sudo docker compose up -d` |
 | Add a new variable | Add it to the server's `.env` before pushing code that needs it |
 | Change `compose.yml` or `deploy.sh` | Copy the new file to the server; deploys only update the image |

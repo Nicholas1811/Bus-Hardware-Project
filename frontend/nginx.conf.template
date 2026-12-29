@@ -1,0 +1,39 @@
+# ${APP_PASSWORD} is filled in when the container starts.
+map_hash_bucket_size 128;
+
+map $http_x_app_password $authorized {
+	default 0;
+	"${APP_PASSWORD}" 1;
+}
+
+# File names contain a hash of their content, so only index.html can go stale.
+map $uri $cache_control {
+	default "no-cache";
+	~\.(js|css|woff2)$ "public, max-age=31536000, immutable";
+}
+
+server {
+	listen 8080;
+	server_tokens off;
+	root /usr/share/nginx/html;
+	client_max_body_size 4k;
+
+	gzip on;
+	gzip_types text/css text/javascript application/javascript application/json image/svg+xml;
+
+	add_header Cache-Control $cache_control;
+	add_header Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+	add_header X-Content-Type-Options nosniff;
+	add_header Referrer-Policy no-referrer;
+
+	location /api/ {
+		if ($authorized = 0) {
+			return 401;
+		}
+		# Using a variable makes nginx look the address up again after the API restarts.
+		resolver 127.0.0.11 valid=10s;
+		set $api http://api:8080;
+		proxy_pass $api;
+		proxy_set_header X-App-Password "";
+	}
+}

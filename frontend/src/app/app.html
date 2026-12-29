@@ -1,0 +1,71 @@
+<main>
+  <h1>Bus stop</h1>
+
+  @if (passwordNeeded()) {
+    <form class="unlock" (submit)="unlock($event)">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Password</mat-label>
+        <input matInput type="password" autocomplete="current-password" [formControl]="password" />
+      </mat-form-field>
+      <button mat-flat-button type="submit" [disabled]="currentState() === 'loading'">
+        Unlock
+      </button>
+      <p class="hint" role="alert">
+        {{ unlockError() }}
+      </p>
+    </form>
+  } @else {
+    <section class="sign" aria-live="polite" aria-label="Stop on the display">
+      @if (current(); as stop) {
+        <p class="code">{{ stop.BusStopCode }}</p>
+        <p class="name">{{ stop.Description }}</p>
+        <p class="road">{{ stop.RoadName }}</p>
+      } @else if (currentState() === 'loading') {
+        <p class="name">Loading…</p>
+      } @else if (currentState() === 'failed') {
+        <p class="name">Cannot load the current stop</p>
+        <button mat-button type="button" (click)="loadCurrent()">Try again</button>
+      } @else {
+        <p class="name">No stop chosen yet</p>
+        <p class="road">Search below to pick one.</p>
+      }
+    </section>
+
+    <mat-form-field class="search" appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Search by name, road or code</mat-label>
+      <input matInput type="search" autocomplete="off" [formControl]="query" />
+    </mat-form-field>
+
+    <div class="results" aria-live="polite">
+      @let found = search();
+      @if (found.state === 'loading') {
+        <mat-progress-bar mode="indeterminate" aria-label="Searching" />
+      } @else if (found.state === 'failed') {
+        <p class="hint">The search did not work. Check your connection and type again.</p>
+      } @else if (found.state === 'done') {
+        @if (found.stops.length) {
+          <mat-action-list>
+            @for (stop of found.stops; track stop.BusStopCode) {
+              <button
+                mat-list-item
+                type="button"
+                [disabled]="savingCode() !== null"
+                [attr.aria-current]="stop.BusStopCode === current()?.BusStopCode || null"
+                (click)="select(stop)"
+              >
+                <span matListItemTitle>{{ stop.Description }}</span>
+                <span matListItemLine>{{ stop.RoadName }}</span>
+                <span matListItemMeta>{{ stop.BusStopCode }}</span>
+              </button>
+            }
+          </mat-action-list>
+          @if (found.stops.length === maxResults) {
+            <p class="hint">Showing the first {{ maxResults }}. Type more to narrow it down.</p>
+          }
+        } @else {
+          <p class="hint">No stops match “{{ found.query }}”.</p>
+        }
+      }
+    </div>
+  }
+</main>

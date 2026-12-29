@@ -1,6 +1,7 @@
 package service
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -79,6 +80,25 @@ func TestLoadStopsFails(t *testing.T) {
 				t.Error("LoadStops returned no error")
 			}
 		})
+	}
+}
+
+func TestSearchStopsIsSortedAndLimited(t *testing.T) {
+	stops = map[string]Stop{}
+	for i := range maxResults + 5 {
+		code := fmt.Sprintf("%05d", i)
+		stops[code] = Stop{BusStopCode: code, RoadName: "Still Rd"}
+	}
+
+	got := SearchStops("still")
+
+	if len(got) != maxResults {
+		t.Fatalf("got %d stops, want %d", len(got), maxResults)
+	}
+	for i, s := range got {
+		if want := fmt.Sprintf("%05d", i); s.BusStopCode != want {
+			t.Errorf("stop %d = %s, want %s", i, s.BusStopCode, want)
+		}
 	}
 }
 
