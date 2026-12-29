@@ -296,6 +296,17 @@ func TestWaitFailsWhenNothingIsSelected(t *testing.T) {
 	}
 }
 
+func TestClockNeedsNoSelection(t *testing.T) {
+	loadTestStops(t)
+	rec := send(http.MethodGet, "/api/clock")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
+	}
+	if got := decode[service.Clock](t, rec); got.Date == "" {
+		t.Errorf("unexpected clock: %+v", got)
+	}
+}
+
 // Docker and the deploy script can only notice a failed start if the exit code says so.
 func TestMainExitsWithErrorWhenStopsCannotLoad(t *testing.T) {
 	if os.Getenv("RUN_MAIN") == "1" {

@@ -134,3 +134,10 @@ func waitForChange(w http.ResponseWriter, r *http.Request) {
 		logging.Error("write failed", "error", err)
 	}
 }
+
+func clock(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(service.ClockAt(time.Now())); err != nil {
+		logging.Error("write failed", "error", err)
+	}
+}

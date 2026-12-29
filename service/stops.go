@@ -19,6 +19,8 @@ type Stop struct {
 	BusStopCode string
 	RoadName    string
 	Description string
+	Latitude    float64 `json:",omitempty"`
+	Longitude   float64 `json:",omitempty"`
 }
 
 // Most stops a search returns. The frontend shows a hint when it gets this many.

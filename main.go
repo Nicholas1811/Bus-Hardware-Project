@@ -22,6 +22,7 @@ func main() {
 		log.Fatal("cannot load bus stops: ", loadStopErr) //Exit code 1, so Docker knows it failed
 	}
 	service.LoadSelection()
+	go service.KeepTemperatureFresh()
 	log.Fatal(http.ListenAndServe(":8080", routes()))
 }
 
@@ -37,5 +38,7 @@ func routes() http.Handler {
 	mux.HandleFunc("GET /api/selection", getStop)
 	//Long polling for the board: replies when the selection changes
 	mux.HandleFunc("GET /api/wait", waitForChange)
+	//Time, next public holiday and temperature for the board's clock screen
+	mux.HandleFunc("GET /api/clock", clock)
 	return mux
 }
