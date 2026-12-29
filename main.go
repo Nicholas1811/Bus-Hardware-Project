@@ -17,11 +17,23 @@ func main() {
 		logging.Error("Error loading .env file")
 	}
 	fmt.Println("Starting up server")
-	http.HandleFunc("GET /api/arrivals", arrivals)
-	http.HandleFunc("GET /api/query", searchStops)
 	loadStopErr := service.LoadStops()
 	if loadStopErr != nil {
-		return
+		log.Fatal("cannot load bus stops: ", loadStopErr) //Exit code 1, so Docker knows it failed
 	}
-	log.Fatal(http.ListenAndServe(":8080", nil))
+	service.LoadSelection()
+	log.Fatal(http.ListenAndServe(":8080", routes()))
+}
+
+func routes() http.Handler {
+	mux := http.NewServeMux()
+	//The stops load before the server starts, so a reply here means the app is ready
+	mux.HandleFunc("GET /health", health)
+	mux.HandleFunc("GET /api/arrivals", arrivals)
+	//Frontend handler for search
+	mux.HandleFunc("GET /api/query", searchStops)
+	mux.HandleFunc("POST /api/selection", updateStop)
+	//GET method to poll for the current selection
+	mux.HandleFunc("GET /api/selection", getStop)
+	return mux
 }

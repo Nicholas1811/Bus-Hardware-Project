@@ -1,0 +1,26 @@
+# Lives in /opt/bus-backend on the server, next to .env.
+name: bus-backend
+
+services:
+  api:
+    # deploy.sh points this local tag at the version that should be running.
+    image: bus-backend:current
+    pull_policy: never
+    env_file: .env
+    ports:
+      # All interfaces: the ESP32 uses the Wi-Fi IP, everything else the Tailscale IP.
+      - "8080:8080"
+    volumes:
+      - data:/data
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  data:

@@ -1,0 +1,8 @@
+# Only Go source goes into the build, so .env can never end up in the image.
+*
+!go.mod
+!go.sum
+!**/*.go
+**/*_test.go
+.venv
+board

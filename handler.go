@@ -4,6 +4,7 @@ import (
 	"bus-backend/logging"
 	"encoding/json"
 	"net/http"
+	"strings"
 
 	"bus-backend/service"
 )
@@ -17,6 +18,10 @@ func isNumeric(s string) bool {
 		}
 	}
 	return s != ""
+}
+
+func health(w http.ResponseWriter, _ *http.Request) {
+	w.WriteHeader(http.StatusOK)
 }
 
 func arrivals(w http.ResponseWriter, r *http.Request) {
@@ -61,5 +66,39 @@ func searchStops(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewEncoder(w).Encode(result); err != nil {
 		logging.Error("write failed", "error", err)
 	}
+}
 
+// A post, a query
+func updateStop(w http.ResponseWriter, r *http.Request) {
+	code := r.FormValue("BusCode")
+	if strings.TrimSpace(code) == "" {
+		http.Error(w, "bus code is required", http.StatusBadRequest)
+		logging.Error("bus code is required", "code", code)
+		return
+	}
+	result, ok := service.UpdateStop(code) //current stop is updated
+
+	if !ok {
+		logging.Error("bus code not found", "code", code)
+		http.Error(w, "bus code not found", http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(result); err != nil {
+		logging.Error("write failed", "error", err)
+		http.Error(w, "bus code not found", http.StatusNotFound)
+	}
+}
+
+func getStop(w http.ResponseWriter, r *http.Request) {
+	result, ok := service.GetCurrentStop()
+	if !ok {
+		http.Error(w, "no bus stop selected", http.StatusBadRequest)
+		return
+	}
+	if err := json.NewEncoder(w).Encode(result); err != nil {
+		logging.Error("write failed", "error", err)
+		http.Error(w, "bus code not found", http.StatusNotFound)
+		return
+	}
 }
