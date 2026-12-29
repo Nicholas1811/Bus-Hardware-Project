@@ -17,7 +17,7 @@ import (
 const arrivalsBody = `{
 	"BusStopCode": "83139",
 	"Services": [
-		{"ServiceNo": "15", "NextBus": {"EstimatedArrival": "2026-01-01T12:00:00+08:00"}}
+		{"ServiceNo": "15", "NextBus": {"EstimatedArrival": "2026-01-01T12:00:00+08:00", "Load": "SDA"}}
 	]
 }`
 
@@ -107,7 +107,8 @@ func TestArrivalsLooksUpStop(t *testing.T) {
 			}
 			got := decode[service.BusResponse](t, rec)
 			if len(got.Services) != 1 || got.Services[0].ServiceNo != "15" ||
-				got.Services[0].NextBus.EstimatedArrival != "2026-01-01T12:00:00+08:00" {
+				got.Services[0].NextBus.EstimatedArrival != "2026-01-01T12:00:00+08:00" ||
+				got.Services[0].NextBus.Load != "SDA" {
 				t.Errorf("unexpected services: %+v", got.Services)
 			}
 		})

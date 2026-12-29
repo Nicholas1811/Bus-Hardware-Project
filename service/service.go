@@ -15,7 +15,10 @@ type BusResponse struct {
 	Services []struct {
 		ServiceNo string
 		Min       string
-		NextBus   struct{ EstimatedArrival string }
+		NextBus   struct {
+			EstimatedArrival string
+			Load             string // SEA: seats available, SDA: standing available, LSD: limited standing
+		}
 	}
 }
 

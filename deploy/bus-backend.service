@@ -1,0 +1,10 @@
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE service-group SYSTEM "avahi-service.dtd">
+<!-- Lives in /etc/avahi/services on the server. Lets the board find the API without a fixed IP. -->
+<service-group>
+  <name>Bus Backend</name>
+  <service>
+    <type>_bus-backend._tcp</type>
+    <port>8080</port>
+  </service>
+</service-group>
