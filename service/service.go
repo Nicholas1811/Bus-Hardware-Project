@@ -7,12 +7,14 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"time"
 )
 
 type BusResponse struct {
 	Services []struct {
 		ServiceNo string
+		Min       string
 		NextBus   struct{ EstimatedArrival string }
 	}
 }
@@ -50,6 +52,15 @@ func BusArrival(busCode string) (BusResponse, error) {
 	if err != nil {
 		logging.Error(err.Error())
 		return response, err
+	}
+	for i := range response.Services {
+		s := &response.Services[i]
+		t, err := time.Parse(time.RFC3339, s.NextBus.EstimatedArrival)
+		if err != nil {
+			s.Min = "--"
+			continue
+		}
+		s.Min = strconv.Itoa(max(0, int(time.Until(t).Minutes())))
 	}
 	return response, nil
 }
