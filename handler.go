@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strings"
+	"time"
 
 	"bus-backend/service"
 )
@@ -100,5 +101,36 @@ func getStop(w http.ResponseWriter, r *http.Request) {
 		logging.Error("write failed", "error", err)
 		http.Error(w, "bus code not found", http.StatusNotFound)
 		return
+	}
+}
+
+const (
+	maxWait      = 15 * time.Second
+	pollInterval = 200 * time.Millisecond
+)
+
+// waitForChange replies as soon as the selected stop differs from the code the
+// caller already has, or after maxWait with the unchanged stop.
+func waitForChange(w http.ResponseWriter, r *http.Request) {
+	old := r.URL.Query().Get("code")
+	deadline := time.Now().Add(maxWait)
+
+	result, ok := service.GetCurrentStop()
+	for ok && result.BusStopCode == old && time.Now().Before(deadline) {
+		select {
+		case <-r.Context().Done(): //The board disconnected
+			return
+		case <-time.After(pollInterval):
+		}
+		result, ok = service.GetCurrentStop()
+	}
+	if !ok {
+		http.Error(w, "no bus stop selected", http.StatusBadRequest)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	if err := json.NewEncoder(w).Encode(result); err != nil {
+		logging.Error("write failed", "error", err)
 	}
 }

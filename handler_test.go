@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
+	"time"
 
 	"bus-backend/service"
 )
@@ -244,6 +245,52 @@ func TestSelectionRejectsInvalidCode(t *testing.T) {
 func TestSelectionFailsWhenNothingIsSelected(t *testing.T) {
 	loadTestStops(t)
 	if rec := send(http.MethodGet, "/api/selection"); rec.Code != http.StatusBadRequest {
+		t.Errorf("status = %d, want %d", rec.Code, http.StatusBadRequest)
+	}
+}
+
+func TestWaitRepliesAtOnceWhenCodeDiffers(t *testing.T) {
+	loadTestStops(t)
+	send(http.MethodPost, "/api/selection?BusCode=83139")
+
+	start := time.Now()
+	rec := send(http.MethodGet, "/api/wait?code=")
+
+	if got := decode[service.Stop](t, rec); got.BusStopCode != "83139" {
+		t.Errorf("unexpected stop: %+v", got)
+	}
+	if took := time.Since(start); took > time.Second {
+		t.Errorf("took %v, want an immediate reply", took)
+	}
+}
+
+func TestWaitRepliesWhenSelectionChanges(t *testing.T) {
+	loadTestStops(t)
+	send(http.MethodPost, "/api/selection?BusCode=83139")
+
+	done := make(chan *httptest.ResponseRecorder, 1)
+	go func() { done <- send(http.MethodGet, "/api/wait?code=83139") }()
+
+	select {
+	case <-done:
+		t.Fatal("replied before the selection changed")
+	case <-time.After(300 * time.Millisecond):
+	}
+	send(http.MethodPost, "/api/selection?BusCode=01012")
+
+	select {
+	case rec := <-done:
+		if got := decode[service.Stop](t, rec); got.BusStopCode != "01012" {
+			t.Errorf("unexpected stop: %+v", got)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("no reply after the selection changed")
+	}
+}
+
+func TestWaitFailsWhenNothingIsSelected(t *testing.T) {
+	loadTestStops(t)
+	if rec := send(http.MethodGet, "/api/wait?code="); rec.Code != http.StatusBadRequest {
 		t.Errorf("status = %d, want %d", rec.Code, http.StatusBadRequest)
 	}
 }

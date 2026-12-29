@@ -35,5 +35,7 @@ func routes() http.Handler {
 	mux.HandleFunc("POST /api/selection", updateStop)
 	//GET method to poll for the current selection
 	mux.HandleFunc("GET /api/selection", getStop)
+	//Long polling for the board: replies when the selection changes
+	mux.HandleFunc("GET /api/wait", waitForChange)
 	return mux
 }
